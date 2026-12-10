@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pixel – Deine Offline-KI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#03060c;--card:#0e141f;--line:#1b2638;--acc:#00b4ff;--acc2:#0a6cff;--dim:#8a94a6;--green:#2ee66b;--text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#03060c}}
+:root[data-theme="dark"]{--bg:#03060c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+header h1{font-size:26px;margin:0;flex:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ico{font-size:22px;padding:6px}
+main{flex:1;overflow-y:auto;padding:0 14px 10px}
+.hero{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--acc2);border-radius:24px;padding:18px}
+.hero b{font-size:21px;display:block}.hero span{color:#c5ccd9;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;text-align:center}
+.tile i{font-style:normal;font-size:28px}
+h2{font-size:18px;margin:16px 0 8px;display:flex;justify-content:space-between}
+h2 small{color:var(--acc);font-size:14px;font-weight:400}
+.recent{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:13px;margin-bottom:8px;width:100%;text-align:left;font-size:15px}
+.recent span{flex:1}.recent em{color:var(--dim);font-style:normal;font-size:14px}
+.msg{max-width:82%;padding:12px 14px;border-radius:18px;margin:8px 0;white-space:pre-wrap;background:var(--card)}
+.msg.me{margin-left:auto;background:var(--acc2)}
+footer{display:flex;align-items:center;gap:8px;padding:10px 12px}
+footer input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:13px 16px;color:#fff;font:inherit;font-size:15px;min-width:0}
+.send{width:46px;height:46px;border-radius:50%;background:var(--acc);font-size:20px}
+#shade{position:absolute;inset:0;background:#0009;display:none;z-index:5}
+#drawer{position:absolute;top:0;bottom:0;left:0;width:290px;max-width:84%;background:var(--bg);border-right:1px solid var(--line);z-index:6;padding:20px 12px;transform:translateX(-100%);transition:transform .25s;display:flex;flex-direction:column}
+.open #drawer{transform:none}.open #shade{display:block}
+.logo{text-align:center;margin:10px 0 18px;color:var(--acc)}
+.logo b{display:block;font-size:36px}
+.nav{display:flex;gap:14px;align-items:center;padding:13px 14px;border-radius:16px;width:100%;text-align:left;font-size:16px}
+.nav.on{background:var(--acc2)}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.off{margin-top:auto;background:var(--card);border-radius:16px;padding:14px;text-align:center;font-size:13px}
+.off b{color:var(--green);font-size:18px;display:block}
+#bar{margin:0 14px 8px;background:var(--acc2);border-radius:16px;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center}
+#bar span{flex:1}#bar button{background:#fff;color:#03060c;border-radius:12px;padding:8px 12px;font-weight:600}
+#bar.ok{display:none}
+.prog{height:6px;background:#ffffff33;border-radius:3px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fff}
+.sheet{position:absolute;inset:0;background:#000b;z-index:9;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-height:80%;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.sheet p{color:#c5ccd9;font-size:15px;line-height:1.45;margin:8px 0}
+.row{display:flex;gap:10px;align-items:center;width:100%;padding:13px 12px;border-radius:14px;background:var(--bg);margin-bottom:8px;text-align:left;font-size:15px}
+.row span{flex:1}.row.sm{padding:8px 12px}
+.sheet textarea{width:100%;min-height:70px;background:var(--bg);border:1px solid var(--line);border-radius:14px;color:#fff;font:inherit;padding:10px;margin-bottom:8px}
+.sheet input[type=range]{width:100%}
+.btn{background:var(--acc);color:#03060c;font-weight:600;border-radius:14px;padding:11px 16px}
+.chip{font-size:12px;color:var(--acc);padding:0 14px 6px}
+.msg img{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}
+
+:root{--glow:0 0 18px #0a6cff66}
+html,body{background:#000}
+#app{background:radial-gradient(120% 60% at 0% 0%,#06142b 0%,#000 60%)}
+.ic{display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.ic svg{width:1em;height:1em;display:block}
+.tile .ic{font-size:36px;color:var(--acc)}
+.nav .ic{font-size:28px;color:var(--acc)}.nav.on .ic{color:#fff}
+.nav span{flex:1}
+.ico{font-size:26px;color:var(--dim);display:inline-flex}
+#crown,#menu,#more{color:var(--acc);padding:6px}#more,#menu{color:#fff}
+header h1{font-size:30px;letter-spacing:.3px}
+header{border-bottom:1px solid #0a2a55}
+.hero{background:linear-gradient(135deg,#071a38,#0a0f1c);border:1.5px solid var(--acc2);box-shadow:var(--glow),inset 0 0 24px #0a6cff22;border-radius:26px}
+.hero b{font-size:24px}
+#r1,#r2{filter:drop-shadow(0 0 8px #00b4ff)}
+.tile{border:1px solid #1d2a40;border-radius:20px;background:linear-gradient(#101826,#0a0f1a);height:100px;font-size:14px}
+.tile:active,.recent:active,.nav:active{transform:scale(.97)}
+.recent{border:1px solid #1d2a40;background:linear-gradient(#101826,#0a0f1a)}
+.nav.on{background:linear-gradient(90deg,#0a6cff,#0aa0ff);box-shadow:var(--glow)}
+#drawer{background:linear-gradient(160deg,#061226 0%,#02050b 55%,#041022 100%)}
+.logo b{text-shadow:0 0 18px #00b4ff88;font-size:44px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:8px;text-decoration:none}
+.off{border:1px solid #1d2a40;background:#0b111c}
+footer{border-top:1px solid #0a2a55;background:#000}
+footer input{border:1px solid #0a6cff;border-radius:26px;background:#0b111c}
+.send{display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px #00b4ffaa;color:#fff}
+.send .ic{font-size:24px}
+#mic.rec{color:#ff4d4d}
+@media(min-width:760px){
+#app{max-width:1000px;display:grid;grid-template-columns:300px 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto;border:1px solid #0a2a55;border-radius:28px;height:min(100%,900px);margin-top:0}
+#drawer{position:static;transform:none;grid-row:1/-1;grid-column:1}
+#app>*:not(#drawer):not(#shade):not(.sheet):not([type=file]){grid-column:2}
+#shade{display:none!important}#menu{display:none}
+main{min-height:0}
+}
+.px{mix-blend-mode:screen;display:block;height:auto}
+.tile .px{width:48px}
+.tile [data-px=mc] .px{width:46px}
+.nav [data-px=mcnav] .px{width:34px}
+#crown .px{width:36px}#mic .px{width:26px}#img .px{width:30px}
+h2 [data-px=hist] .px{width:26px}
+#r1,#r2{mix-blend-mode:screen;filter:none}
+
+.px{mix-blend-mode:normal!important}
+#r1,#r2{mix-blend-mode:normal!important}
+header h1 small{font-size:14px;color:var(--acc);font-weight:500}
+header{padding:14px 18px}header h1{font-size:34px}
+#bar{margin:0 16px 4px;padding:8px 12px;font-size:13px;border-radius:14px}
+.hero{padding:16px 20px;gap:18px}.hero b{font-size:30px;line-height:1.15}.hero span{font-size:18px}
+.tile{height:118px;font-size:16px;gap:8px}
+.tile .px{width:62px}.tile [data-px=mc] .px{width:60px}
+.nav{font-size:17px;padding:14px 14px;gap:16px}
+.nav .ic{width:34px;justify-content:center}
+.logo b{font-size:56px;line-height:1}.logo{font-size:19px}
+h2{font-size:21px;margin:20px 0 10px}
+.recent{font-size:17px;border-radius:16px;padding:14px 16px}
+.recent [data-px=mcs] .px{width:36px}
+#crown .px{width:44px}#mic .px{width:30px}#img .px{width:36px}
+h2 [data-px=hist] .px{width:30px}
+.nav [data-px=mcnav] .px{width:36px}
+@media(min-width:760px){#app{max-width:1254px;grid-template-columns:320px 1fr}}
+.nav{font-size:16px!important;gap:12px!important;padding:14px 12px!important}
+.nav span{white-space:nowrap}
+#r1,#r2{filter:drop-shadow(0 0 8px #00b4ff)}
+#crown .ic,#mic .ic,#img .ic{font-size:28px}
+#crown .ic{font-size:34px}
+#mic .ic,#img .ic{color:#8fa6d0}
+.tile .ic{font-size:50px!important}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="shade"></div>
+<aside id="drawer">
+<div class="logo"><svg id="r1" viewBox="0 0 100 100" style="width:150px;height:150px"></svg><b>Pixel</b>Deine Offline-KI</div>
+<button class="nav on" data-mode="chat"><i class="ic" data-ic="chat"></i><span>Chat</span></button><button class="nav" data-mode="bild"><i class="ic" data-ic="image"></i><span>Bilder verstehen</span></button><button class="nav" data-mode="mc"><i class="ic" data-px="mcnav"></i><span>Minecraft-Commands</span></button><button class="nav" data-mode="code"><i class="ic" data-ic="code"></i><span>Programmieren</span></button><button class="nav" data-mode="datei"><i class="ic" data-ic="folder"></i><span>Dateien lesen</span></button><button class="nav" data-mode="wissen"><i class="ic" data-ic="brain"></i><span>Wissen speichern</span></button>
+<hr><button class="nav" id="nSet"><i class="ic" data-ic="gear"></i><span>Einstellungen</span></button><button class="nav" id="nAbout"><i class="ic" data-ic="info"></i><span>Über Pixel</span></button>
+<div class="off"><b><u class="dot"></u>Offline</b>Alles läuft lokal auf deinem Gerät.</div>
+</aside>
+<header><button class="ico" id="menu"><i class="ic" data-ic="menu"></i></button><h1>Pixel<small id="modeChip"></small></h1><button class="ico" id="crown" style="color:var(--acc)"><i class="ic" data-px="crown"></i></button><button class="ico" id="more"><i class="ic" data-ic="dots"></i></button></header>
+<main id="main">
+<div id="home">
+<div class="hero"><svg id="r2" viewBox="0 0 100 100" style="width:96px;height:96px"></svg><div><b>Hallo! Ich bin Pixel.</b><span>Was möchtest du heute machen?</span></div></div>
+<div class="grid">
+<button class="tile" data-mode="chat"><i class="ic" data-px="chat"></i>Chatten</button>
+<button class="tile" data-mode="bild"><i class="ic" data-px="image"></i>Bild analysieren</button>
+<button class="tile" data-mode="mc"><i class="ic" data-px="mc"></i>Minecraft-Hilfe</button>
+<button class="tile" data-mode="code"><i class="ic" data-px="code"></i>Programmieren</button>
+<button class="tile" data-mode="datei"><i class="ic" data-px="folder"></i>Dateien lesen</button>
+<button class="tile" data-mode="wissen"><i class="ic" data-px="brain"></i>Wissen speichern</button>
+</div>
+<h2><span style="display:flex;align-items:center;gap:12px"><i class="ic" data-px="hist"></i>Letzte Chats</span><button id="all" style="color:var(--acc);font-size:16px">Alle anzeigen ❯</button></h2>
+<div id="recent"></div>
+</div>
+<div id="chat" hidden></div>
+</main>
+<div id="bar"><span id="barText">Minecraft-Befehle kenne ich sofort. Für alles andere: Gehirn laden (ca. 0,9 GB).</span><button id="load">Laden</button></div>
+<footer><button class="ico" id="img"><i class="ic" data-px="imgin"></i></button><input id="in" placeholder="Schreibe eine Nachricht …" autocomplete="off"><button class="ico" id="mic"><i class="ic" data-px="mic"></i></button><button class="send" id="send"><i class="ic" data-ic="send"></i></button></footer>
+<input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fTxt" accept=".txt,.md,.csv,.json,.js,.py,.kt,.java,.html,.css,.xml,text/*" hidden>
+<div class="sheet" id="sheet"><div id="sheetBox"></div></div>
+</div>
+<script type="module">
+var webllm=null;
+var MODEL="Llama-3.2-1B-Instruct-q4f32_1-MLC";
+var BASE="Du bist Pixel, eine freundliche KI. Antworte immer auf Deutsch, kurz und verständlich.";
+var MODES={
+chat:{n:'Chat',p:'',ph:'Schreibe eine Nachricht …'},
+bild:{n:'Bilder verstehen',p:'',ph:'Frage zum Bild …'},
+mc:{n:'Minecraft-Commands',p:' Du bist Experte für Minecraft Bedrock Edition Commands und Command-Blöcke. Gib genaue Befehle in Bedrock-Syntax.',ph:'z. B. Befehl für einen unsichtbaren Block'},
+code:{n:'Programmieren',p:' Du hilfst beim Programmieren. Gib vollständigen Code und Schritt-für-Schritt-Erklärungen für Anfänger.',ph:'Was soll ich programmieren?'},
+datei:{n:'Dateien lesen',p:' Du liest Dateiinhalte, die der Nutzer schickt, und fasst sie zusammen oder beantwortest Fragen dazu.',ph:'Frage zur Datei …'},
+wissen:{n:'Wissen speichern',p:'',ph:'Schreibe eine Nachricht …'}};
+var robot='<path d="M20 40 Q50 -6 80 40" fill="none" stroke="#00b4ff" stroke-width="4"/><line x1="50" y1="8" x2="50" y2="22" stroke="#00b4ff" stroke-width="3.5"/><circle cx="50" cy="7" r="5" fill="#00b4ff"/><rect x="15" y="22" width="70" height="58" rx="20" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="5" y="42" width="10" height="20" rx="5" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="85" y="42" width="10" height="20" rx="5" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="30" y="43" width="10" height="10" rx="2" fill="#00b4ff"/><rect x="60" y="43" width="10" height="10" rx="2" fill="#00b4ff"/><path d="M42 58 Q50 66 58 58" fill="none" stroke="#00b4ff" stroke-width="3" stroke-linecap="round"/>';
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var PX={};
+var IC={
+chat:'<path d="M4 5h16a1 1 0 011 1v9a1 1 0 01-1 1H11l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z" fill="currentColor"/><circle cx="8.5" cy="10.5" r="1.2" fill="#03060c"/><circle cx="12" cy="10.5" r="1.2" fill="#03060c"/><circle cx="15.5" cy="10.5" r="1.2" fill="#03060c"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+mc:'<polygon points="12,2 22,7 12,12 2,7" fill="#52b72f"/><polygon points="2,7 12,12 12,22 2,17" fill="#8a5a2b"/><polygon points="22,7 12,12 12,22 22,17" fill="#6b4220"/><polygon points="2,7 12,12 12,14.5 2,9.5" fill="#3b8f22"/><polygon points="22,7 12,12 12,14.5 22,9.5" fill="#2f7a1b"/><rect x="5" y="14" width="2" height="2" fill="#5a3a1c"/><rect x="16" y="16" width="2" height="2" fill="#4a2f16"/><rect x="8" y="18" width="2" height="2" fill="#a06a35"/>',
+code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+folder:'<path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="currentColor"/>',
+brain:'<path d="M12 4v16M9 4a3 3 0 00-3 3 3 3 0 00-2 3 3 3 0 001.5 2.6A3 3 0 006 17a3 3 0 003 3M15 4a3 3 0 013 3 3 3 0 012 3 3 3 0 01-1.5 2.6A3 3 0 0118 17a3 3 0 01-3 3M8 10h4M12 14h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+gear:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="3.2 2.4"/>',
+info:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/>',
+hist:'<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+mic:'<rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+send:'<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>',
+crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="currentColor"/>',
+dots:'<circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
+function icons(root){(root||document).querySelectorAll('[data-px]').forEach(function(e){var k=e.dataset.px,m={mcnav:'mc',mcs:'mc',imgin:'image'};e.innerHTML='<svg viewBox="0 0 24 24">'+IC[m[k]||k]+'</svg>'});(root||document).querySelectorAll('[data-ic]').forEach(function(e){e.innerHTML='<svg viewBox="0 0 24 24">'+IC[e.dataset.ic]+'</svg>'})}
+icons();
+$('r1').innerHTML=robot;$('r2').innerHTML=robot;
+var app=$('app'),inp=$('in'),chat=$('chat'),home=$('home'),main=$('main'),bar=$('bar'),barText=$('barText');
+var engine=null,busy=false,history=[],mode='chat',notes=[],temp=0.7;
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+try{notes=JSON.parse(ls('pixelNotes')||'[]');temp=parseFloat(ls('pixelTemp')||'0.7')||0.7;history=JSON.parse(ls('pixelChat')||'[]')}catch(e){}
+function save(){ls('pixelChat',JSON.stringify(history.slice(-40)))}
+function bubble(txt,me){var d=el('div','msg'+(me?' me':''),txt);chat.appendChild(d);main.scrollTop=main.scrollHeight;return d}
+function showChat(){home.hidden=true;chat.hidden=false}
+function showHome(){home.hidden=false;chat.hidden=true;renderRecent()}
+function drawer(o){app.classList[o?'add':'remove']('open')}
+$('menu').onclick=function(){drawer(true)};$('shade').onclick=function(){drawer(false)};
+/* Sheet */
+function sheet(title,nodes){var b=$('sheetBox');b.innerHTML='';b.appendChild(el('h3','',title));nodes.forEach(function(n){b.appendChild(n)});var c=el('button','row','Schließen');c.onclick=closeSheet;b.appendChild(c);$('sheet').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').onclick=function(e){if(e.target===$('sheet'))closeSheet()};
+function rowBtn(t,f){var b=el('button','row');b.appendChild(el('span','',t));b.onclick=f;return b}
+/* Chat zurücksetzen */
+function newChat(){history=[];chat.innerHTML='';save();showHome()}
+history.forEach(function(m){bubble(m.content,m.role==='user')});if(history.length)showChat();
+function renderRecent(){var r=$('recent');r.innerHTML='';var us=history.filter(function(m){return m.role==='user'}).slice(-3).reverse();
+if(!us.length){[['chat','Wie baue ich eine rotierende Tür mit Commands?','21:42'],['mc','Gib mir einen Befehl für einen unsichtbaren Block.','20:17'],['image','Was ist auf diesem Bild?','Gestern']].forEach(function(x){var b=el('button','recent');var ic=el('i','ic');if(x[0]==='mc')ic.dataset.px='mcs';else ic.dataset.ic=x[0];ic.style.color='var(--acc)';ic.style.fontSize='30px';b.appendChild(ic);b.appendChild(el('span','',x[1]));b.appendChild(el('em','',x[2]));icons(b);b.onclick=function(){inp.value=x[1];inp.focus()};r.appendChild(b)});return}
+us.forEach(function(m){var b=el('button','recent');var ic=el('i','ic');ic.dataset.ic='chat';ic.style.color='var(--acc)';ic.style.fontSize='24px';b.appendChild(ic);b.appendChild(el('span','',m.content));icons(b);b.onclick=function(){showChat()};r.appendChild(b)})}
+renderRecent();
+/* Modus */
+function setMode(m){mode=m;document.querySelectorAll('.nav[data-mode]').forEach(function(n){n.classList.toggle('on',n.dataset.mode===m)});
+$('modeChip').textContent=m==='chat'?'':' · '+MODES[m].n;inp.placeholder=MODES[m].ph;drawer(false);
+if(m==='bild')$('fImg').click();else if(m==='datei')$('fTxt').click();else if(m==='wissen')notesSheet();
+else if(m==='mc'&&!inp.value)inp.value='Gib mir einen Befehl für einen unsichtbaren Block.';
+else inp.focus()}
+document.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){setMode(b.dataset.mode)}});
+/* Wissen */
+function notesSheet(){var n=[],ta=el('textarea');ta.placeholder='Was soll sich Pixel merken?';n.
