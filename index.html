@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Pixel – Deine Offline-KI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
 :root{--bg:#03060c;--card:#0e141f;--line:#1b2638;--acc:#00b4ff;--acc2:#0a6cff;--dim:#8a94a6;--green:#2ee66b;--text:#fff;
@@ -222,4 +225,108 @@ if(m==='bild')$('fImg').click();else if(m==='datei')$('fTxt').click();else if(m=
 else if(m==='mc'&&!inp.value)inp.value='Gib mir einen Befehl für einen unsichtbaren Block.';
 else inp.focus()}
 document.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){setMode(b.dataset.mode)}});
-/* W  
+/* Wissen */
+function notesSheet(){var n=[],ta=el('textarea');ta.placeholder='Was soll sich Pixel merken?';n.push(ta);
+var add=el('button','btn','Speichern');add.onclick=function(){var t=ta.value.trim();if(t){notes.push(t);ls('pixelNotes',JSON.stringify(notes));notesSheet()}};n.push(add);
+n.push(el('p','',notes.length?'Gemerkt (tippe zum Löschen):':'Noch nichts gespeichert.'));
+notes.forEach(function(t,i){n.push(rowBtn('🧠 '+t,function(){notes.splice(i,1);ls('pixelNotes',JSON.stringify(notes));notesSheet()}))});
+sheet('Wissen speichern',n)}
+/* Bild */
+$('img').onclick=function(){$('fImg').click()};
+$('fImg').onchange=function(e){var f=e.target.files[0];if(!f)return;showChat();var d=el('div','msg me');var im=document.createElement('img');im.src=URL.createObjectURL(f);d.appendChild(im);d.appendChild(el('span','',f.name));chat.appendChild(d);
+bubble('Das Bild ist angekommen. Dieses Browser-Modell kann Bilder aber noch nicht auswerten, dafür braucht es ein Bild-Modell. Beschreib mir das Bild in Worten, dann helfe ich dir.',false);e.target.value=''};
+/* Datei */
+$('fTxt').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var t=String(r.result).slice(0,3000);inp.value='Lies diese Datei ('+f.name+') und fasse sie zusammen:\n'+t;inp.focus()};r.readAsText(f);e.target.value=''};
+/* Mikro */
+$('mic').onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){sheet('Mikrofon',[el('p','','Dieser Browser kann keine Spracheingabe. Probiere Chrome.')]);return}
+var r=new SR();r.lang='de-DE';$('mic').classList.add('rec');r.onresult=function(e){inp.value=e.results[0][0].transcript};r.onend=function(){$('mic').classList.remove('rec')};r.onerror=function(){$('mic').classList.remove('rec')};r.start()};
+/* Menüs */
+$('crown').onclick=function(){sheet('Pixel',[el('p','','Pixel ist kostenlos und läuft komplett auf deinem Gerät. Es gibt kein Abo.')])};
+var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+$('more').onclick=function(){sheet('Menü',[rowBtn('📲 Als App installieren',function(){if(deferred){closeSheet();deferred.prompt()}else sheet('Als App installieren',[el('p','','Tippe oben rechts in Chrome auf die drei Punkte und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.')])}),rowBtn('➕ Neuer Chat',function(){closeSheet();newChat()}),rowBtn('🗑️ Chat löschen',function(){closeSheet();newChat()})])};
+$('all').onclick=function(){var us=history.filter(function(m){return m.role==='user'}).reverse();
+sheet('Alle Chats',us.length?us.map(function(m){return rowBtn(m.content,function(){closeSheet();showChat()})}):[el('p','','Noch keine Chats.')])};
+$('nSet').onclick=function(){drawer(false);var v=el('p','','Kreativität: '+temp);var s=document.createElement('input');s.type='range';s.min=0.2;s.max=1.2;s.step=0.1;s.value=temp;s.oninput=function(){temp=parseFloat(s.value);v.textContent='Kreativität: '+temp;ls('pixelTemp',String(temp))};
+sheet('Einstellungen',[v,s,rowBtn('🗑️ Chat löschen',function(){closeSheet();newChat()}),rowBtn('🧠 Gespeichertes Wissen löschen',function(){notes=[];ls('pixelNotes','[]');closeSheet()})])};
+$('nAbout').onclick=function(){drawer(false);sheet('Über Pixel',[el('p','','Pixel ist deine Offline-KI. Nach dem ersten Laden des Modells läuft alles lokal im Browser, nichts wird an einen Server geschickt.'),el('p','','Modell: Llama 3.2 1B (WebLLM). Ein kleines Modell macht Fehler, prüfe wichtige Antworten.')])};
+/* Modell laden */
+async function loadModel(){
+if(!navigator.gpu){barText.textContent='Dieser Browser unterstützt WebGPU nicht. Nimm Chrome auf einem neueren Handy oder PC.';$('load').style.display='none';return}
+$('load').disabled=true;barText.textContent='Lade Pixels Gehirn … bitte Seite offen lassen: 0 %';
+try{if(!webllm){webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.84")}engine=await webllm.CreateMLCEngine(MODEL,{initProgressCallback:function(r){barText.textContent='Lade Pixels Gehirn … '+Math.round(r.progress*100)+' %'}});ls('pixelModel','1');bar.className='ok'}
+catch(e){barText.textContent='Laden fehlgeschlagen: '+(e&&e.message?e.message:e);$('load').disabled=false}}
+$('load').onclick=loadModel;
+if(!navigator.gpu)loadModel();else if(ls('pixelModel')==='1')loadModel();
+
+
+/* Smalltalk: Alltagsfragen ohne Modell */
+var JOKES=['Warum können Geister so schlecht lügen? Weil man durch sie hindurchsieht.','Was sagt ein Creeper zum Dorfbewohner? Ssssss … Überraschung!','Warum mögen Programmierer die Natur nicht? Dort gibt es zu viele Bugs.','Was macht ein Pirat am Computer? Er drückt die Enter-Taste.'];
+function calc(raw){var e=raw.toLowerCase().replace(/was ist|wie viel ist|wieviel ist|rechne|berechne|\?|=/g,' ').replace(/geteilt durch/g,'/').replace(/plus/g,'+').replace(/minus/g,'-').replace(/mal/g,'*').replace(/[x×]/g,'*').replace(/:/g,'/').replace(/,/g,'.').trim();
+if(!/^[0-9+\-*\/().\s]+$/.test(e)||!/[0-9]/.test(e)||!/[+\-*\/]/.test(e))return null;
+try{var r=Function('"use strict";return ('+e+')')();if(typeof r!=='number'||!isFinite(r))return null;return e.replace(/\s+/g,' ')+' = '+(Math.round(r*1e6)/1e6).toString().replace('.',',')}catch(x){return null}}
+function smallTalk(raw){var t=' '+raw.toLowerCase().replace(/[?!.,;:]/g,' ').replace(/\s+/g,' ')+' ';var m;
+var c=calc(raw);if(c)return c;
+if(/ (wie hei(ß|ss)t du|wie ist dein name|dein name|wer bist du|stell dich vor) /.test(t))return 'Ich heiße Pixel! Ich bin deine Offline-KI und helfe dir bei Minecraft, beim Programmieren und bei Fragen.';
+if(/ (wie geht es dir|wie geht\'s dir|wie gehts|wie geht\'s|alles gut bei dir) /.test(t))return 'Mir geht es gut, danke! Und dir?';
+if(/ (was kannst du|was machst du|wobei kannst du|wie kannst du mir helfen|hilfe) /.test(t))return 'Ich kann dir Minecraft-Befehle geben, beim Programmieren helfen, Fragen beantworten, Dateien lesen und mir Wissen merken. Probier es aus!';
+if(/ (wer hat dich|wer hat dich gebaut|wer hat dich erstellt|wer hat dich gemacht|wer hat dich programmiert|wer ist dein (entwickler|erfinder|schöpfer)) /.test(t))return 'Ich bin dein eigenes Projekt, Pixel. Design und Code wurden mit Hilfe von Claude (einer KI von Anthropic) gebaut. Mein Antwort-Gehirn ist ein Llama-Modell, sobald es geladen ist.';
+if(/ (wie alt bist du|wann hast du geburtstag) /.test(t))return 'Ich habe kein Alter wie ein Mensch, ich bin eine KI.';
+if(/ (bist du ein mensch|bist du echt|bist du eine ki|bist du ein roboter|bist du ein bot) /.test(t))return 'Ich bin eine KI, kein Mensch. Aber ich gebe mein Bestes, dir zu helfen!';
+if(/ (bist du offline|funktionierst du ohne internet|brauchst du internet) /.test(t))return 'Nach dem ersten Laden des Gehirns läuft Pixel komplett auf deinem Gerät. Minecraft-Befehle und Smalltalk kenne ich sogar ohne Laden.';
+if(/ (wie viel uhr|wie spät|wie viel uhr ist es|uhrzeit) /.test(t))return 'Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.';
+if(/ (welcher tag|welches datum|welchen tag|datum heute|welcher wochentag|den wievielten) /.test(t))return 'Heute ist '+new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+if(/ (erzähl|erzaehl|sag) (mir )?(einen |ein )?witz | witz /.test(t))return JOKES[Math.floor(Math.random()*JOKES.length)];
+if(/^ (hallo|hi|hey|moin|servus|huhu|guten (tag|morgen|abend))( pixel)? $/.test(t))return 'Hallo! Ich bin Pixel. Was möchtest du heute machen?';
+if(/ (danke|dankeschön|vielen dank) /.test(t))return 'Gern geschehen!';
+if(/ (tschüss|tschüs|tschuess|bis bald|bis später|ciao|auf wiedersehen) /.test(t))return 'Tschüss! Bis bald.';
+return null}
+/* Sofort-Gehirn: geprüfte Minecraft-Bedrock-Befehle, funktioniert ohne Modell */
+var KB=[
+{k:['unsichtbar','barrier','barriere'],a:'Unsichtbarer Block = Barriere-Block:\n/give @s barrier\nDirekt setzen:\n/setblock ~ ~ ~ barrier\nTipp: Halte den Block in der Hand, dann siehst du ihn als rotes Symbol.'},
+{k:['command block','commandblock','befehlsblock','command-block'],a:'Command-Blöcke bekommst du so (Cheats an, Kreativmodus):\n/give @s command_block\n/give @s repeating_command_block\n/give @s chain_command_block\nRepeating = läuft dauernd, Chain = läuft nach dem davor.'},
+{k:['gamemode','spielmodus','kreativ','creative','survival','überleben','abenteuer'],a:'Spielmodus ändern:\n/gamemode creative\n/gamemode survival\n/gamemode adventure\n/gamemode spectator\nFür einen anderen Spieler: /gamemode creative Spielername'},
+{k:['zeit ändern','nacht','time set','mittag','nachts','tageszeit'],a:'Zeit ändern:\n/time set day\n/time set noon\n/time set night\n/time set midnight\nTag/Nacht anhalten:\n/gamerule doDaylightCycle false'},
+{k:['wetter','regen','gewitter','sonne','weather'],a:'Wetter ändern:\n/weather clear\n/weather rain\n/weather thunder'},
+{k:['teleport','tp ','beam'],a:'Teleportieren:\n/tp @s 100 70 -200 (zu Koordinaten)\n/tp @s ~ ~10 ~ (10 Blöcke hoch)\n/tp @s Spielername (zu einem Spieler)'},
+{k:['effekt','effect','schnell','speed','nachtsicht','unverwundbar'],a:'Effekte geben:\n/effect @s speed 60 2 true (60 Sekunden, Stufe 2, ohne Partikel)\n/effect @s night_vision 999 0 true\n/effect @s resistance 60 4 true\nAlle entfernen: /effect @s clear'},
+{k:['fill','füllen','fülle','wand','würfel','raum'],a:'Bereich füllen:\n/fill ~ ~ ~ ~5 ~5 ~5 stone (voller Block)\n/fill ~ ~ ~ ~5 ~5 ~5 stone hollow (innen hohl)\n/fill ~ ~ ~ ~5 ~5 ~5 air (alles löschen)\n/fill ~ ~ ~ ~5 ~5 ~5 glass replace stone (nur Stein ersetzen)'},
+{k:['clone','kopier','kopieren'],a:'Bereich kopieren:\n/clone x1 y1 z1 x2 y2 z2 x y z\nDie ersten zwei Punkte sind die Ecken des Originals, der dritte ist die untere Ecke des Ziels.'},
+{k:['spawn','beschwör','summon','zombie','creeper','mob','dorfbewohner'],a:'Mobs erscheinen lassen:\n/summon zombie ~ ~ ~\n/summon creeper ~ ~ ~\n/summon villager ~ ~ ~\nAlle Zombies entfernen: /kill @e[type=zombie]\nAlle Items am Boden entfernen: /kill @e[type=item]'},
+{k:['keepinventory','inventar behalten','inventar nach','behalte','nach dem tod','gamerule','mobgriefing','spielregel'],a:'Spielregeln:\n/gamerule keepInventory true (Items nach dem Tod behalten)\n/gamerule mobGriefing false (Creeper zerstören nichts)\n/gamerule doMobSpawning false (keine Mobs)\n/gamerule doWeatherCycle false (Wetter bleibt)'},
+{k:['schwierigkeit','difficulty','friedlich','peaceful'],a:'Schwierigkeit:\n/difficulty peaceful\n/difficulty easy\n/difficulty normal\n/difficulty hard'},
+{k:['gib mir','give','schwert','diamant','item','rüstung','spitzhacke','geben'],a:'Items geben:\n/give @s diamond_sword 1\n/give @s diamond_pickaxe 1\n/give @s golden_apple 64\nVerzaubern (Item in der Hand):\n/enchant @s sharpness 5\n/enchant @s unbreaking 3'},
+{k:['erfahrung','xp','level'],a:'Erfahrung geben:\n/xp 100 @s (Punkte)\n/xp 10L @s (10 Level)\n/xp -5L @s (5 Level abziehen)'},
+{k:['spawnpunkt','spawnpoint','respawn','weltspawn','worldspawn'],a:'Spawnpunkte:\n/spawnpoint @s (dein eigener Punkt, wo du stehst)\n/setworldspawn ~ ~ ~ (Welt-Spawn)'},
+{k:['scoreboard','punkte','punktestand'],a:'Punktestand erstellen:\n/scoreboard objectives add punkte dummy\n/scoreboard players add @s punkte 1\n/scoreboard objectives setdisplay sidebar punkte'},
+{k:['/tag','markier'],a:'Spieler oder Mobs markieren:\n/tag @s add vip\n/tag @s remove vip\nDanach auswählen: @a[tag=vip]'},
+{k:['selektor','@a','@e','@p','@s','@r'],a:'Selektoren:\n@s = du selbst\n@p = nächster Spieler\n@a = alle Spieler\n@r = zufälliger Spieler\n@e = alle Wesen\nFilter: @e[type=zombie,r=10] = Zombies im Umkreis von 10 Blöcken'},
+{k:['structure','struktur','speichern','bauwerk'],a:'Bauwerk speichern und einfügen:\n/structure save haus ~ ~ ~ ~10 ~10 ~10\n/structure load haus ~ ~ ~\nDie Struktur bleibt in der Welt gespeichert.'},
+{k:['titel','title','nachricht an','tellraw','/say'],a:'Nachrichten anzeigen:\n/say Hallo an alle\n/title @a title Willkommen\n/title @a subtitle Viel Spaß\n/tellraw @a {"rawtext":[{"text":"Hallo!"}]}'},
+{k:['inventar leeren','clear','alles löschen','items entfernen'],a:'Inventar leeren:\n/clear @s\nNur ein Item entfernen: /clear @s dirt'},
+{k:['finde','locate','dorf finden','festung','struktur finden'],a:'Strukturen finden:\n/locate structure village\n/locate structure stronghold\n/locate biome cherry_grove'},
+{k:['tür','rotier','drehtür','drehen'],a:'Rotierende Tür (Prinzip):\n1. Baue die Tür in zwei Stellungen nebeneinander (zu und gedreht).\n2. Setze einen Repeating Command Block mit:\n/execute if entity @p[r=3] run clone x1 y1 z1 x2 y2 z2 x y z\n(kopiert die Stellung „gedreht“ an die Türposition, wenn ein Spieler nahe ist)\n3. Ein zweiter Block mit /execute unless entity @p[r=3] run clone ... kopiert die Stellung „zu“ zurück.\nSag mir die Koordinaten, dann baue ich dir die genauen Befehle.'}
+];
+function kbFind(t){t=' '+t.toLowerCase()+' ';var best=null,bs=0;KB.forEach(function(e){var sc=0;e.k.forEach(function(w){if(t.indexOf(w)>-1)sc+=w.length});if(sc>bs){bs=sc;best=e}});return bs>=3?best:null}
+/* Senden */
+async function send(){var t=inp.value.trim();if(!t||busy)return;inp.value='';showChat();bubble(t.length>400?t.slice(0,400)+' …':t,true);history.push({role:'user',content:t});
+var sm=smallTalk(t);
+if(sm){bubble(sm,false);history.push({role:'assistant',content:sm});save();return}
+var hit=kbFind(t);
+if(hit&&(mode==='mc'||!engine)){var d=bubble(hit.a,false);history.push({role:'assistant',content:hit.a});save();return}
+if(!engine){bubble('Dazu muss Pixels Gehirn erst geladen werden. Tippe unten auf „Laden“. Minecraft-Befehle kenne ich auch so schon.',false);return}
+busy=true;var node=bubble('…',false),out='';
+try{var sys=BASE+MODES[mode].p;if(notes.length)sys+=' Das weißt du über den Nutzer: '+notes.join('; ');
+var msgs=[{role:'system',content:sys}].concat(history.slice(-8));
+var st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:temp});
+for await(var c of st){out+=(c.choices[0]&&c.choices[0].delta&&c.choices[0].delta.content)||'';node.textContent=out;main.scrollTop=main.scrollHeight}
+history.push({role:'assistant',content:out});save()}
+catch(e){node.textContent='Fehler: '+(e&&e.message?e.message:e)}
+busy=false}
+if(window.visualViewport){var vv=window.visualViewport;var fit=function(){if(innerWidth<760){app.style.height=vv.height+'px';window.scrollTo(0,0)}else app.style.height=''};vv.addEventListener('resize',fit);vv.addEventListener('scroll',function(){if(innerWidth<760)window.scrollTo(0,0)});fit()}
+inp.addEventListener('focus',function(){setTimeout(function(){main.scrollTop=main.scrollHeight},300)});
+$('send').onclick=send;inp.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+</script>
+</body>
+</html>
