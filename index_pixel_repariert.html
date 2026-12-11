@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pixel – Deine Offline-KI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<style>
+:root{--bg:#03060c;--card:#0e141f;--line:#1b2638;--acc:#00b4ff;--acc2:#0a6cff;--dim:#8a94a6;--green:#2ee66b;--text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#03060c}}
+:root[data-theme="dark"]{--bg:#03060c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+header h1{font-size:26px;margin:0;flex:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ico{font-size:22px;padding:6px}
+main{flex:1;overflow-y:auto;padding:0 14px 10px}
+.hero{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--acc2);border-radius:24px;padding:18px}
+.hero b{font-size:21px;display:block}.hero span{color:#c5ccd9;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;text-align:center}
+.tile i{font-style:normal;font-size:28px}
+h2{font-size:18px;margin:16px 0 8px;display:flex;justify-content:space-between}
+h2 small{color:var(--acc);font-size:14px;font-weight:400}
+.recent{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:13px;margin-bottom:8px;width:100%;text-align:left;font-size:15px}
+.recent span{flex:1}.recent em{color:var(--dim);font-style:normal;font-size:14px}
+.msg{max-width:82%;padding:12px 14px;border-radius:18px;margin:8px 0;white-space:pre-wrap;background:var(--card)}
+.msg.me{margin-left:auto;background:var(--acc2)}
+footer{display:flex;align-items:center;gap:8px;padding:10px 12px}
+footer input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:13px 16px;color:#fff;font:inherit;font-size:15px;min-width:0}
+.send{width:46px;height:46px;border-radius:50%;background:var(--acc);font-size:20px}
+#shade{position:absolute;inset:0;background:#0009;display:none;z-index:5}
+#drawer{position:absolute;top:0;bottom:0;left:0;width:290px;max-width:84%;background:var(--bg);border-right:1px solid var(--line);z-index:6;padding:20px 12px;transform:translateX(-100%);transition:transform .25s;display:flex;flex-direction:column}
+.open #drawer{transform:none}.open #shade{display:block}
+.logo{text-align:center;margin:10px 0 18px;color:var(--acc)}
+.logo b{display:block;font-size:36px}
+.nav{display:flex;gap:14px;align-items:center;padding:13px 14px;border-radius:16px;width:100%;text-align:left;font-size:16px}
+.nav.on{background:var(--acc2)}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.off{margin-top:auto;background:var(--card);border-radius:16px;padding:14px;text-align:center;font-size:13px}
+.off b{color:var(--green);font-size:18px;display:block}
+#bar{margin:0 14px 8px;background:var(--acc2);border-radius:16px;padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center}
+#bar span{flex:1}#bar button{background:#fff;color:#03060c;border-radius:12px;padding:8px 12px;font-weight:600}
+#bar.ok{display:none}
+.prog{height:6px;background:#ffffff33;border-radius:3px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fff}
+.sheet{position:absolute;inset:0;background:#000b;z-index:9;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-height:80%;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.sheet p{color:#c5ccd9;font-size:15px;line-height:1.45;margin:8px 0}
+.row{display:flex;gap:10px;align-items:center;width:100%;padding:13px 12px;border-radius:14px;background:var(--bg);margin-bottom:8px;text-align:left;font-size:15px}
+.row span{flex:1}.row.sm{padding:8px 12px}
+.sheet textarea{width:100%;min-height:70px;background:var(--bg);border:1px solid var(--line);border-radius:14px;color:#fff;font:inherit;padding:10px;margin-bottom:8px}
+.sheet input[type=range]{width:100%}
+.btn{background:var(--acc);color:#03060c;font-weight:600;border-radius:14px;padding:11px 16px}
+.chip{font-size:12px;color:var(--acc);padding:0 14px 6px}
+.msg img{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}
+
+:root{--glow:0 0 18px #0a6cff66}
+html,body{background:#000}
+#app{background:radial-gradient(120% 60% at 0% 0%,#06142b 0%,#000 60%)}
+.ic{display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.ic svg{width:1em;height:1em;display:block}
+.tile .ic{font-size:36px;color:var(--acc)}
+.nav .ic{font-size:28px;color:var(--acc)}.nav.on .ic{color:#fff}
+.nav span{flex:1}
+.ico{font-size:26px;color:var(--dim);display:inline-flex}
+#crown,#menu,#more{color:var(--acc);padding:6px}#more,#menu{color:#fff}
+header h1{font-size:30px;letter-spacing:.3px}
+header{border-bottom:1px solid #0a2a55}
+.hero{background:linear-gradient(135deg,#071a38,#0a0f1c);border:1.5px solid var(--acc2);box-shadow:var(--glow),inset 0 0 24px #0a6cff22;border-radius:26px}
+.hero b{font-size:24px}
+#r1,#r2{filter:drop-shadow(0 0 8px #00b4ff)}
+.tile{border:1px solid #1d2a40;border-radius:20px;background:linear-gradient(#101826,#0a0f1a);height:100px;font-size:14px}
+.tile:active,.recent:active,.nav:active{transform:scale(.97)}
+.recent{border:1px solid #1d2a40;background:linear-gradient(#101826,#0a0f1a)}
+.nav.on{background:linear-gradient(90deg,#0a6cff,#0aa0ff);box-shadow:var(--glow)}
+#drawer{background:linear-gradient(160deg,#061226 0%,#02050b 55%,#041022 100%)}
+.logo b{text-shadow:0 0 18px #00b4ff88;font-size:44px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:8px;text-decoration:none}
+.off{border:1px solid #1d2a40;background:#0b111c}
+footer{border-top:1px solid #0a2a55;background:#000}
+footer input{border:1px solid #0a6cff;border-radius:26px;background:#0b111c}
+.send{display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px #00b4ffaa;color:#fff}
+.send .ic{font-size:24px}
+#mic.rec{color:#ff4d4d}
+@media(min-width:760px){
+#app{max-width:1000px;display:grid;grid-template-columns:300px 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto;border:1px solid #0a2a55;border-radius:28px;height:min(100%,900px);margin-top:0}
+#drawer{position:static;transform:none;grid-row:1/-1;grid-column:1}
+#app>*:not(#drawer):not(#shade):not(.sheet):not([type=file]){grid-column:2}
+#shade{display:none!important}#menu{display:none}
+main{min-height:0}
+}
+.px{mix-blend-mode:screen;display:block;height:auto}
+.tile .px{width:48px}
+.tile [data-px=mc] .px{width:46px}
+.nav [data-px=mcnav] .px{width:34px}
+#crown .px{width:36px}#mic .px{width:26px}#img .px{width:30px}
+h2 [data-px=hist] .px{width:26px}
+#r1,#r2{mix-blend-mode:screen;filter:none}
+
+.px{mix-blend-mode:normal!important}
+#r1,#r2{mix-blend-mode:normal!important}
+header h1 small{font-size:14px;color:var(--acc);font-weight:500}
+header{padding:14px 18px}header h1{font-size:34px}
+#bar{margin:0 16px 4px;padding:8px 12px;font-size:13px;border-radius:14px}
+.hero{padding:16px 20px;gap:18px}.hero b{font-size:30px;line-height:1.15}.hero span{font-size:18px}
+.tile{height:118px;font-size:16px;gap:8px}
+.tile .px{width:62px}.tile [data-px=mc] .px{width:60px}
+.nav{font-size:17px;padding:14px 14px;gap:16px}
+.nav .ic{width:34px;justify-content:center}
+.logo b{font-size:56px;line-height:1}.logo{font-size:19px}
+h2{font-size:21px;margin:20px 0 10px}
+.recent{font-size:17px;border-radius:16px;padding:14px 16px}
+.recent [data-px=mcs] .px{width:36px}
+#crown .px{width:44px}#mic .px{width:30px}#img .px{width:36px}
+h2 [data-px=hist] .px{width:30px}
+.nav [data-px=mcnav] .px{width:36px}
+@media(min-width:760px){#app{max-width:1254px;grid-template-columns:320px 1fr}}
+.nav{font-size:16px!important;gap:12px!important;padding:14px 12px!important}
+.nav span{white-space:nowrap}
+#r1,#r2{filter:drop-shadow(0 0 8px #00b4ff)}
+#crown .ic,#mic .ic,#img .ic{font-size:28px}
+#crown .ic{font-size:34px}
+#mic .ic,#img .ic{color:#8fa6d0}
+.tile .ic{font-size:50px!important}
+@media(max-width:759px){
+  html,body{
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  #app{
+    height:var(--pixel-app-height, 100dvh);
+    min-height:0;
+    max-height:100%;
+  }
+  main{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  footer{
+    flex:0 0 auto;
+    position:relative;
+    z-index:2;
+  }
+  footer input{
+    min-height:46px;
+    font-size:16px;
+    touch-action:manipulation;
+    -webkit-user-select:text;
+    user-select:text;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="shade"></div>
+<aside id="drawer">
+<div class="logo"><svg id="r1" viewBox="0 0 100 100" style="width:150px;height:150px"></svg><b>Pixel</b>Deine Offline-KI</div>
+<button class="nav on" data-mode="chat"><i class="ic" data-ic="chat"></i><span>Chat</span></button><button class="nav" data-mode="bild"><i class="ic" data-ic="image"></i><span>Bilder verstehen</span></button><button class="nav" data-mode="mc"><i class="ic" data-px="mcnav"></i><span>Minecraft-Commands</span></button><button class="nav" data-mode="code"><i class="ic" data-ic="code"></i><span>Programmieren</span></button><button class="nav" data-mode="datei"><i class="ic" data-ic="folder"></i><span>Dateien lesen</span></button><button class="nav" data-mode="wissen"><i class="ic" data-ic="brain"></i><span>Wissen speichern</span></button>
+<hr><button class="nav" id="nSet"><i class="ic" data-ic="gear"></i><span>Einstellungen</span></button><button class="nav" id="nAbout"><i class="ic" data-ic="info"></i><span>Über Pixel</span></button>
+<div class="off"><b><u class="dot"></u>Offline</b>Alles läuft lokal auf deinem Gerät.</div>
+</aside>
+<header><button class="ico" id="menu"><i class="ic" data-ic="menu"></i></button><h1>Pixel<small id="modeChip"></small></h1><button class="ico" id="crown" style="color:var(--acc)"><i class="ic" data-px="crown"></i></button><button class="ico" id="more"><i class="ic" data-ic="dots"></i></button></header>
+<main id="main">
+<div id="home">
+<div class="hero"><svg id="r2" viewBox="0 0 100 100" style="width:96px;height:96px"></svg><div><b>Hallo! Ich bin Pixel.</b><span>Was möchtest du heute machen?</span></div></div>
+<div class="grid">
+<button class="tile" data-mode="chat"><i class="ic" data-px="chat"></i>Chatten</button>
+<button class="tile" data-mode="bild"><i class="ic" data-px="image"></i>Bild analysieren</button>
+<button class="tile" data-mode="mc"><i class="ic" data-px="mc"></i>Minecraft-Hilfe</button>
+<button class="tile" data-mode="code"><i class="ic" data-px="code"></i>Programmieren</button>
+<button class="tile" data-mode="datei"><i class="ic" data-px="folder"></i>Dateien lesen</button>
+<button class="tile" data-mode="wissen"><i class="ic" data-px="brain"></i>Wissen speichern</button>
+</div>
+<h2><span style="display:flex;align-items:center;gap:12px"><i class="ic" data-px="hist"></i>Letzte Chats</span><button id="all" style="color:var(--acc);font-size:16px">Alle anzeigen ❯</button></h2>
+<div id="recent"></div>
+</div>
+<div id="chat" hidden></div>
+</main>
+<div id="bar"><span id="barText">Minecraft-Befehle kenne ich sofort. Für alles andere: Gehirn laden (ca. 0,9 GB).</span><button id="load">Laden</button></div>
+<footer><button class="ico" id="img"><i class="ic" data-px="imgin"></i></button><input id="in" placeholder="Schreibe eine Nachricht …" autocomplete="off"><button class="ico" id="mic"><i class="ic" data-px="mic"></i></button><button class="send" id="send"><i class="ic" data-ic="send"></i></button></footer>
+<input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fTxt" accept=".txt,.md,.csv,.json,.js,.py,.kt,.java,.html,.css,.xml,text/*" hidden>
+<div class="sheet" id="sheet"><div id="sheetBox"></div></div>
+</div>
+<script type="module">
+var webllm=null;
+var MODEL="Llama-3.2-1B-Instruct-q4f32_1-MLC";
+var BASE="Du bist Pixel, eine freundliche KI. Antworte immer auf Deutsch, kurz und verständlich.";
+var MODES={
+chat:{n:'Chat',p:'',ph:'Schreibe eine Nachricht …'},
+bild:{n:'Bilder verstehen',p:'',ph:'Frage zum Bild …'},
+mc:{n:'Minecraft-Commands',p:' Du bist Experte für Minecraft Bedrock Edition Commands und Command-Blöcke. Gib genaue Befehle in Bedrock-Syntax.',ph:'z. B. Befehl für einen unsichtbaren Block'},
+code:{n:'Programmieren',p:' Du hilfst beim Programmieren. Gib vollständigen Code und Schritt-für-Schritt-Erklärungen für Anfänger.',ph:'Was soll ich programmieren?'},
+datei:{n:'Dateien lesen',p:' Du liest Dateiinhalte, die der Nutzer schickt, und fasst sie zusammen oder beantwortest Fragen dazu.',ph:'Frage zur Datei …'},
+wissen:{n:'Wissen speichern',p:'',ph:'Schreibe eine Nachricht …'}};
+var robot='<path d="M20 40 Q50 -6 80 40" fill="none" stroke="#00b4ff" stroke-width="4"/><line x1="50" y1="8" x2="50" y2="22" stroke="#00b4ff" stroke-width="3.5"/><circle cx="50" cy="7" r="5" fill="#00b4ff"/><rect x="15" y="22" width="70" height="58" rx="20" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="5" y="42" width="10" height="20" rx="5" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="85" y="42" width="10" height="20" rx="5" fill="none" stroke="#00b4ff" stroke-width="5"/><rect x="30" y="43" width="10" height="10" rx="2" fill="#00b4ff"/><rect x="60" y="43" width="10" height="10" rx="2" fill="#00b4ff"/><path d="M42 58 Q50 66 58 58" fill="none" stroke="#00b4ff" stroke-width="3" stroke-linecap="round"/>';
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var PX={};
+var IC={
+chat:'<path d="M4 5h16a1 1 0 011 1v9a1 1 0 01-1 1H11l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z" fill="currentColor"/><circle cx="8.5" cy="10.5" r="1.2" fill="#03060c"/><circle cx="12" cy="10.5" r="1.2" fill="#03060c"/><circle cx="15.5" cy="10.5" r="1.2" fill="#03060c"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+mc:'<polygon points="12,2 22,7 12,12 2,7" fill="#52b72f"/><polygon points="2,7 12,12 12,22 2,17" fill="#8a5a2b"/><polygon points="22,7 12,12 12,22 22,17" fill="#6b4220"/><polygon points="2,7 12,12 12,14.5 2,9.5" fill="#3b8f22"/><polygon points="22,7 12,12 12,14.5 22,9.5" fill="#2f7a1b"/><rect x="5" y="14" width="2" height="2" fill="#5a3a1c"/><rect x="16" y="16" width="2" height="2" fill="#4a2f16"/><rect x="8" y="18" width="2" height="2" fill="#a06a35"/>',
+code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+folder:'<path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" fill="currentColor"/>',
+brain:'<path d="M12 4v16M9 4a3 3 0 00-3 3 3 3 0 00-2 3 3 3 0 001.5 2.6A3 3 0 006 17a3 3 0 003 3M15 4a3 3 0 013 3 3 3 0 012 3 3 3 0 01-1.5 2.6A3 3 0 0118 17a3 3 0 01-3 3M8 10h4M12 14h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+gear:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="3.2 2.4"/>',
+info:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/>',
+hist:'<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+mic:'<rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+send:'<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>',
+crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="currentColor"/>',
+dots:'<circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
+function icons(root){(root||document).querySelectorAll('[data-px]').forEach(function(e){var k=e.dataset.px,m={mcnav:'mc',mcs:'mc',imgin:'image'};e.innerHTML='<svg viewBox="0 0 24 24">'+IC[m[k]||k]+'</svg>'});(root||document).querySelectorAll('[data-ic]').forEach(function(e){e.innerHTML='<svg viewBox="0 0 24 24">'+IC[e.dataset.ic]+'</svg>'})}
+icons();
+$('r1').innerHTML=robot;$('r2').innerHTML=robot;
+var app=$('app'),inp=$('in'),chat=$('chat'),home=$('home'),main=$('main'),bar=$('bar'),barText=$('barText');
+var engine=null,busy=false,history=[],mode='chat',notes=[],temp=0.7;
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+try{notes=JSON.parse(ls('pixelNotes')||'[]');temp=parseFloat(ls('pixelTemp')||'0.7')||0.7;history=JSON.parse(ls('pixelChat')||'[]')}catch(e){}
+function save(){ls('pixelChat',JSON.stringify(history.slice(-40)))}
+function bubble(txt,me){var d=el('div','msg'+(me?' me':''),txt);chat.appendChild(d);main.scrollTop=main.scrollHeight;return d}
+function showChat(){home.hidden=true;chat.hidden=false}
+function showHome(){home.hidden=false;chat.hidden=true;renderRecent()}
+function drawer(o){app.classList[o?'add':'remove']('open')}
+$('menu').onclick=function(){drawer(true)};$('shade').onclick=function(){drawer(false)};
+/* Sheet */
+function sheet(title,nodes){var b=$('sheetBox');b.innerHTML='';b.appendChild(el('h3','',title));nodes.forEach(function(n){b.appendChild(n)});var c=el('button','row','Schließen');c.onclick=closeSheet;b.appendChild(c);$('sheet').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').onclick=function(e){if(e.target===$('sheet'))closeSheet()};
+function rowBtn(t,f){var b=el('button','row');b.appendChild(el('span','',t));b.onclick=f;return b}
+/* Chat zurücksetzen */
+function newChat(){history=[];chat.innerHTML='';save();showHome()}
+history.forEach(function(m){bubble(m.content,m.role==='user')});if(history.length)showChat();
+function renderRecent(){var r=$('recent');r.innerHTML='';var us=history.filter(function(m){return m.role==='user'}).slice(-3).reverse();
+if(!us.length){[['chat','Wie baue ich eine rotierende Tür mit Commands?','21:42'],['mc','Gib mir einen Befehl für einen unsichtbaren Block.','20:17'],['image','Was ist auf diesem Bild?','Gestern']].forEach(function(x){var b=el('button','recent');var ic=el('i','ic');if(x[0]==='mc')ic.dataset.px='mcs';else ic.dataset.ic=x[0];ic.style.color='var(--acc)';ic.style.fontSize='30px';b.appendChild(ic);b.appendChild(el('span','',x[1]));b.appendChild(el('em','',x[2]));icons(b);b.onclick=function(){inp.value=x[1];inp.focus()};r.appendChild(b)});return}
+us.forEach(function(m){var b=el('button','recent');var ic=el('i','ic');ic.dataset.ic='chat';ic.style.color='var(--acc)';ic.style.fontSize='24px';b.appendChild(ic);b.appendChild(el('span','',m.content));icons(b);b.onclick=function(){showChat()};r.appendChild(b)})}
+renderRecent();
+/* Modus */
+function setMode(m){mode=m;document.querySelectorAll('.nav[data-mode]').forEach(function(n){n.classList.toggle('on',n.dataset.mode===m)});
+$('modeChip').textContent=m==='chat'?'':' · '+MODES[m].n;inp.placeholder=MODES[m].ph;drawer(false);
+if(m==='bild')$('fImg').click();else if(m==='datei')$('fTxt').click();else if(m==='wissen')notesSheet();
+else if(m==='mc'&&!inp.value)inp.value='Gib mir einen Befehl für einen unsichtbaren Block.';
+else inp.focus()}
+document.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){setMode(b.dataset.mode)}});
+/* Wissen */
+function notesSheet(){var n=[],ta=el('textarea');ta.placeholder='Was soll sich Pixel merken?';n.push(ta);
+var add=el('button','btn','Speichern');add.onclick=function(){var t=ta.value.trim();if(t){notes.push(t);ls('pixelNotes',JSON.stringify(notes));notesSheet()}};n.push(add);
+n.push(el('p','',notes.length?'Gemerkt (tippe zum Löschen):':'Noch nichts gespeichert.'));
+notes.forEach(function(t,i){n.push(rowBtn('🧠 '+t,function(){notes.splice(i,1);ls('pixelNotes',JSON.stringify(notes));notesSheet()}))});
+sheet('Wissen speichern',n)}
+/* Bild */
+$('img').onclick=function(){$('fImg').click()};
+$('fImg').onchange=function(e){var f=e.target.files[0];if(!f)return;showChat();var d=el('div','msg me');var im=document.createElement('img');im.src=URL.createObjectURL(f);d.appendChild(im);d.appendChild(el('span','',f.name));chat.appendChild(d);
+bubble('Das Bild ist angekommen. Dieses Browser-Modell kann Bilder aber noch nicht auswerten, dafür braucht es ein Bild-Modell. Beschreib mir das Bild in Worten, dann helfe ich dir.',false);e.target.value=''};
+/* Datei */
+$('fTxt').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var t=String(r.result).slice(0,3000);inp.value='Lies diese Datei ('+f.name+') und fasse sie zusammen:\n'+t;inp.focus()};r.readAsText(f);e.target.value=''};
+/* Mikro */
+$('mic').onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){sheet('Mikrofon',[el('p','','Dieser Browser kann keine Spracheingabe. Probiere Chrome.')]);return}
+var r=new SR();r.lang='de-DE';$('mic').classList.add('rec');r.onresult=function(e){inp.value=e.results[0][0].transcript};r.onend=function(){$('mic').classList.remove('rec')};r.onerror=function(){$('mic').classList.remove('rec')};r.start()};
+/* Menüs */
+$('crown').onclick=function(){sheet('Pixel',[el('p','','Pixel ist kostenlos und läuft komplett auf deinem Gerät. Es gibt kein Abo.')])};
+var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+$('more').onclick=function(){sheet('Menü',[rowBtn('📲 Als App installieren',function(){if(deferred){closeSheet();deferred.prompt()}else sheet('Als App installieren',[el('p','','Tippe oben rechts in Chrome auf die drei Punkte und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.')])}),rowBtn('➕ Neuer Chat',function(){closeSheet();newChat()}),rowBtn('🗑️ Chat löschen',function(){closeSheet();newChat()})])};
+$('all').onclick=function(){var us=history.filter(function(m){return m.role==='user'}).reverse();
+sheet('Alle Chats',us.length?us.map(function(m){return rowBtn(m.content,function(){closeSheet();showChat()})}):[el('p','','Noch keine Chats.')])};
+$('nSet').onclick=function(){drawer(false);var v=el('p','','Kreativität: '+temp);var s=document.createElement('input');s.type='range';s.min=0.2;s.max=1.2;s.step=0.1;s.value=temp;s.oninput=function(){temp=parseFloat(s.value);v.textContent='Kreativität: '+temp;ls('pixelTemp',String(temp))};
+sheet('Einstellungen',[v,s,rowBtn('🗑️ Chat löschen',function(){closeSheet();newChat()}),rowBtn('🧠 Gespeichertes Wissen löschen',function(){notes=[];ls('pixelNotes','[]');closeSheet()})])};
+$('nAbout').onclick=function(){drawer(false);sheet('Über Pixel',[el('p','','Pixel ist deine Offline-KI. Nach dem ersten Laden des Modells läuft alles lokal im Browser, nichts wird an einen Server geschickt.'),el('p','','Modell: Llama 3.2 1B (WebLLM). Ein kleines Modell macht Fehler, prüfe wichtige Antworten.')])};
+/* Modell laden */
+async function loadModel(){
+if(!navigator.gpu){barText.textContent='Dieser Browser unterstützt WebGPU nicht. Nimm Chrome auf einem neueren Handy oder PC.';$('load').style.display='none';return}
+$('load').disabled=true;barText.textContent='Lade Pixels Gehirn … bitte Seite offen lassen: 0 %';
+try{if(!webllm){webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.84")}engine=await webllm.CreateMLCEngine(MODEL,{initProgressCallback:function(r){barText.textContent='Lade Pixels Gehirn … '+Math.round(r.progress*100)+' %'}});ls('pixelModel','1');bar.className='ok'}
+catch(e){barText.textContent='Laden fehlgeschlagen: '+(e&&e.message?e.message:e);$('load').disabled=false}}
+$('load').onclick=loadModel;
+if(!navigator.gpu)loadModel();else if(ls('pixelModel')==='1')loadModel();
+
+
+/* Smalltalk: Alltagsfragen ohne Modell */
+var JOKES=['Warum können Geister so schlecht lügen? Weil man durch sie hindurchsieht.','Was sagt ein Creeper zum Dorfbewohner? Ssssss … Überraschung!','Warum mögen Programmierer die Natur nicht? Dort gibt es zu viele Bugs.','Was macht ein Pirat am Computer? Er drückt die Enter-Taste.'];
+function calc(raw){var e=raw.toLowerCase().replace(/was ist|wie viel ist|wieviel ist|rechne|berechne|\?|=/g,' ').replace(/geteilt durch/g,'/').replace(/plus/g,'+').replace(/minus/g,'-').replace(/mal/g,'*').replace(/[x×]/g,'*').replace(/:/g,'/').replace(/,/g,'.').trim();
+if(!/^[0-9+\-*\/().\s]+$/.test(e)||!/[0-9]/.test(e)||!/[+\-*\/]/.test(e))return null;
+try{var r=Function('"use strict";return ('+e+')')();if(typeof r!=='number'||!isFinite(r))return null;return e.replace(/\s+/g,' ')+' = '+(Math.round(r*1e6)/1e6).toString().replace('.',',')}catch(x){return null}}
+function smallTalk(raw){var t=' '+raw.toLowerCase().replace(/[?!.,;:]/g,' ').replace(/\s+/g,' ')+' ';var m;
+var c=calc(raw);if(c)return c;
+if(/ (wie hei(ß|ss)t du|wie ist dein name|dein name|wer bist du|stell dich vor) /.test(t))return 'Ich heiße Pixel! Ich bin deine Offline-KI und helfe dir bei Minecraft, beim Programmieren und bei Fragen.';
+if(/ (wie geht es dir|wie geht\'s dir|wie gehts|wie geht\'s|alles gut bei dir) /.test(t))return 'Mir geht es gut, danke! Und dir?';
+if(/ (was kannst du|was machst du|wobei kannst du|wie kannst du mir helfen|hilfe) /.test(t))return 'Ich kann dir Minecraft-Befehle geben, beim Programmieren helfen, Fragen beantworten, Dateien lesen und mir Wissen merken. Probier es aus!';
+if(/ (wer hat dich|wer hat dich gebaut|wer hat dich erstellt|wer hat dich gemacht|wer hat dich programmiert|wer ist dein (entwickler|erfinder|schöpfer)) /.test(t))return 'Ich bin dein eigenes Projekt, Pixel. Design und Code wurden mit Hilfe von Claude (einer KI von Anthropic) gebaut. Mein Antwort-Gehirn ist ein Llama-Modell, sobald es geladen ist.';
+if(/ (wie alt bist du|wann hast du geburtstag) /.test(t))return 'Ich habe kein Alter wie ein Mensch, ich bin eine KI.';
+if(/ (bist du ein mensch|bist du echt|bist du eine ki|bist du ein roboter|bist du ein bot) /.test(t))return 'Ich bin eine KI, kein Mensch. Aber ich gebe mein Bestes, dir zu helfen!';
+if(/ (bist du offline|funktionierst du ohne internet|brauchst du internet) /.test(t))return 'Nach dem ersten Laden des Gehirns läuft Pixel komplett auf deinem Gerät. Minecraft-Befehle und Smalltalk kenne ich sogar ohne Laden.';
+if(/ (wie viel uhr|wie spät|wie viel uhr ist es|uhrzeit) /.test(t))return 'Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.';
+if(/ (welcher tag|welches datum|welchen tag|datum heute|welcher wochentag|den wievielten) /.test(t))return 'Heute ist '+new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+if(/ (erzähl|erzaehl|sag) (mir )?(einen |ein )?witz | witz /.test(t))return JOKES[Math.floor(Math.random()*JOKES.length)];
+if(/^ (hallo|hi|hey|moin|servus|huhu|guten (tag|morgen|abend))( pixel)? $/.test(t))return 'Hallo! Ich bin Pixel. Was möchtest du heute machen?';
+if(/ (danke|dankeschön|vielen dank) /.test(t))return 'Gern geschehen!';
+if(/ (tschüss|tschüs|tschuess|bis bald|bis später|ciao|auf wiedersehen) /.test(t))return 'Tschüss! Bis bald.';
+return null}
+/* Sofort-Gehirn: geprüfte Minecraft-Bedrock-Befehle, funktioniert ohne Modell */
+var KB=[
+{k:['unsichtbar','barrier','barriere'],a:'Unsichtbarer Block = Barriere-Block:\n/give @s barrier\nDirekt setzen:\n/setblock ~ ~ ~ barrier\nTipp: Halte den Block in der Hand, dann siehst du ihn als rotes Symbol.'},
+{k:['command block','commandblock','befehlsblock','command-block'],a:'Command-Blöcke bekommst du so (Cheats an, Kreativmodus):\n/give @s command_block\n/give @s repeating_command_block\n/give @s chain_command_block\nRepeating = läuft dauernd, Chain = läuft nach dem davor.'},
+{k:['gamemode','spielmodus','kreativ','creative','survival','überleben','abenteuer'],a:'Spielmodus ändern:\n/gamemode creative\n/gamemode survival\n/gamemode adventure\n/gamemode spectator\nFür einen anderen Spieler: /gamemode creative Spielername'},
+{k:['zeit ändern','nacht','time set','mittag','nachts','tageszeit'],a:'Zeit ändern:\n/time set day\n/time set noon\n/time set night\n/time set midnight\nTag/Nacht anhalten:\n/gamerule doDaylightCycle false'},
+{k:['wetter','regen','gewitter','sonne','weather'],a:'Wetter ändern:\n/weather clear\n/weather rain\n/weather thunder'},
+{k:['teleport','tp ','beam'],a:'Teleportieren:\n/tp @s 100 70 -200 (zu Koordinaten)\n/tp @s ~ ~10 ~ (10 Blöcke hoch)\n/tp @s Spielername (zu einem Spieler)'},
+{k:['effekt','effect','schnell','speed','nachtsicht','unverwundbar'],a:'Effekte geben:\n/effect @s speed 60 2 true (60 Sekunden, Stufe 2, ohne Partikel)\n/effect @s night_vision 999 0 true\n/effect @s resistance 60 4 true\nAlle entfernen: /effect @s clear'},
+{k:['fill','füllen','fülle','wand','würfel','raum'],a:'Bereich füllen:\n/fill ~ ~ ~ ~5 ~5 ~5 stone (voller Block)\n/fill ~ ~ ~ ~5 ~5 ~5 stone hollow (innen hohl)\n/fill ~ ~ ~ ~5 ~5 ~5 air (alles löschen)\n/fill ~ ~ ~ ~5 ~5 ~5 glass replace stone (nur Stein ersetzen)'},
+{k:['clone','kopier','kopieren'],a:'Bereich kopieren:\n/clone x1 y1 z1 x2 y2 z2 x y z\nDie ersten zwei Punkte sind die Ecken des Originals, der dritte ist die untere Ecke des Ziels.'},
+{k:['spawn','beschwör','summon','zombie','creeper','mob','dorfbewohner'],a:'Mobs erscheinen lassen:\n/summon zombie ~ ~ ~\n/summon creeper ~ ~ ~\n/summon villager ~ ~ ~\nAlle Zombies entfernen: /kill @e[type=zombie]\nAlle Items am Boden entfernen: /kill @e[type=item]'},
+{k:['keepinventory','inventar behalten','inventar nach','behalte','nach dem tod','gamerule','mobgriefing','spielregel'],a:'Spielregeln:\n/gamerule keepInventory true (Items nach dem Tod behalten)\n/gamerule mobGriefing false (Creeper zerstören nichts)\n/gamerule doMobSpawning false (keine Mobs)\n/gamerule doWeatherCycle false (Wetter bleibt)'},
+{k:['schwierigkeit','difficulty','friedlich','peaceful'],a:'Schwierigkeit:\n/difficulty peaceful\n/difficulty easy\n/difficulty normal\n/difficulty hard'},
+{k:['gib mir','give','schwert','diamant','item','rüstung','spitzhacke','geben'],a:'Items geben:\n/give @s diamond_sword 1\n/give @s diamond_pickaxe 1\n/give @s golden_apple 64\nVerzaubern (Item in der Hand):\n/enchant @s sharpness 5\n/enchant @s unbreaking 3'},
+{k:['erfahrung','xp','level'],a:'Erfahrung geben:\n/xp 100 @s (Punkte)\n/xp 10L @s (10 Level)\n/xp -5L @s (5 Level abziehen)'},
+{k:['spawnpunkt','spawnpoint','respawn','weltspawn','worldspawn'],a:'Spawnpunkte:\n/spawnpoint @s (dein eigener Punkt, wo du stehst)\n/setworldspawn ~ ~ ~ (Welt-Spawn)'},
+{k:['scoreboard','punkte','punktestand'],a:'Punktestand erstellen:\n/scoreboard objectives add punkte dummy\n/scoreboard players add @s punkte 1\n/scoreboard objectives setdisplay sidebar punkte'},
+{k:['/tag','markier'],a:'Spieler oder Mobs markieren:\n/tag @s add vip\n/tag @s remove vip\nDanach auswählen: @a[tag=vip]'},
+{k:['selektor','@a','@e','@p','@s','@r'],a:'Selektoren:\n@s = du selbst\n@p = nächster Spieler\n@a = alle Spieler\n@r = zufälliger Spieler\n@e = alle Wesen\nFilter: @e[type=zombie,r=10] = Zombies im Umkreis von 10 Blöcken'},
+{k:['structure','struktur','speichern','bauwerk'],a:'Bauwerk speichern und einfügen:\n/structure save haus ~ ~ ~ ~10 ~10 ~10\n/structure load haus ~ ~ ~\nDie Struktur bleibt in der Welt gespeichert.'},
+{k:['titel','title','nachricht an','tellraw','/say'],a:'Nachrichten anzeigen:\n/say Hallo an alle\n/title @a title Willkommen\n/title @a subtitle Viel Spaß\n/tellraw @a {"rawtext":[{"text":"Hallo!"}]}'},
+{k:['inventar leeren','clear','alles löschen','items entfernen'],a:'Inventar leeren:\n/clear @s\nNur ein Item entfernen: /clear @s dirt'},
+{k:['finde','locate','dorf finden','festung','struktur finden'],a:'Strukturen finden:\n/locate structure village\n/locate structure stronghold\n/locate biome cherry_grove'},
+{k:['tür','rotier','drehtür','drehen'],a:'Rotierende Tür (Prinzip):\n1. Baue die Tür in zwei Stellungen nebeneinander (zu und gedreht).\n2. Setze einen Repeating Command Block mit:\n/execute if entity @p[r=3] run clone x1 y1 z1 x2 y2 z2 x y z\n(kopiert die Stellung „gedreht“ an die Türposition, wenn ein Spieler nahe ist)\n3. Ein zweiter Block mit /execute unless entity @p[r=3] run clone ... kopiert die Stellung „zu“ zurück.\nSag mir die Koordinaten, dann baue ich dir die genauen Befehle.'}
+];
+function kbFind(t){t=' '+t.toLowerCase()+' ';var best=null,bs=0;KB.forEach(function(e){var sc=0;e.k.forEach(function(w){if(t.indexOf(w)>-1)sc+=w.length});if(sc>bs){bs=sc;best=e}});return bs>=3?best:null}
+/* Senden */
+async function send(){var t=inp.value.trim();if(!t||busy)return;inp.value='';showChat();bubble(t.length>400?t.slice(0,400)+' …':t,true);history.push({role:'user',content:t});
+var sm=smallTalk(t);
+if(sm){bubble(sm,false);history.push({role:'assistant',content:sm});save();return}
+var hit=kbFind(t);
+if(hit&&(mode==='mc'||!engine)){var d=bubble(hit.a,false);history.push({role:'assistant',content:hit.a});save();return}
+if(!engine){bubble('Dazu muss Pixels Gehirn erst geladen werden. Tippe unten auf „Laden“. Minecraft-Befehle kenne ich auch so schon.',false);return}
+busy=true;var node=bubble('…',false),out='';
+try{var sys=BASE+MODES[mode].p;if(notes.length)sys+=' Das weißt du über den Nutzer: '+notes.join('; ');
+var msgs=[{role:'system',content:sys}].concat(history.slice(-8));
+var st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:temp});
+for await(var c of st){out+=(c.choices[0]&&c.choices[0].delta&&c.choices[0].delta.content)||'';node.textContent=out;main.scrollTop=main.scrollHeight}
+history.push({role:'assistant',content:out});save()}
+catch(e){node.textContent='Fehler: '+(e&&e.message?e.message:e)}
+busy=false}
+/* Handy-Tastatur: App an den tatsächlich sichtbaren Bereich anpassen.
+   Kein window.scrollTo beim Öffnen der Tastatur – das kann den Fokus stören. */
+if(window.visualViewport){
+  var vv=window.visualViewport;
+  var fit=function(){
+    if(window.innerWidth<760){
+      app.style.setProperty('--pixel-app-height',Math.round(vv.height)+'px');
+    }else{
+      app.style.removeProperty('--pixel-app-height');
+    }
+  };
+  vv.addEventListener('resize',fit);
+  window.addEventListener('resize',fit);
+  fit();
+}
+inp.addEventListener('focus',function(){
+  requestAnimationFrame(function(){
+    setTimeout(function(){
+      main.scrollTop=main.scrollHeight;
+    },120);
+  });
+});
+$('send').onclick=send;inp.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+</script>
+</body>
+</html>
