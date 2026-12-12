@@ -1,2 +1,2 @@
-# pixel-web und app
+# pixel-web
 Eine ki die pixel heißt
