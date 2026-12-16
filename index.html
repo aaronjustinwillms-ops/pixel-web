@@ -255,10 +255,49 @@ if(m==='bild')$('fImg').click();else if(m==='datei')$('fTxt').click();else if(m=
 else if(m==='mc'&&!inp.value)inp.value='Gib mir einen Befehl für einen unsichtbaren Block.';
 else inp.focus()}
 document.querySelectorAll('[data-mode]').forEach(function(b){b.onclick=function(){setMode(b.dataset.mode)}});
+/* Eingebautes Grundwissen für Pixel: wird dem Modell bei jeder Anfrage mitgegeben. */
+var BUILTIN_KNOWLEDGE = [
+  'ALLGEMEINES WISSEN:',
+  '- Wissenschaft: Wasser ist H2O; Lichtgeschwindigkeit im Vakuum etwa 300.000 km/s; die Erde ist ein Planet im Sonnensystem.',
+  '- Mathematik: Grundrechenarten sind Addition, Subtraktion, Multiplikation und Division; Pi ist ungefähr 3,14159; ein Dreieck hat drei Seiten.',
+  '- Geografie: Die Erde hat sieben Kontinente; der Pazifik ist der größte Ozean; Deutschland liegt in Mitteleuropa.',
+  '- Biologie: Menschen sind Säugetiere; Pflanzen betreiben Fotosynthese; DNA enthält Erbinformationen.',
+  '- Geschichte: Die erste bemannte Mondlandung fand 1969 statt; das Internet entwickelte sich aus frühen Computernetzwerken.',
+  '',
+  'PROGRAMMIERUNG UND SOFTWAREENTWICKLUNG:',
+  '- Python: häufig für Einsteiger, Automatisierung, Datenverarbeitung und KI.',
+  '- Java: plattformübergreifende Anwendungen und viele bestehende Softwaresysteme.',
+  '- Kotlin: häufig für Android-Apps.',
+  '- JavaScript: interaktive Webseiten und Web-Apps.',
+  '- HTML beschreibt die Struktur einer Webseite; CSS gestaltet ihr Aussehen.',
+  '- C und C++: Systemsoftware und leistungsorientierte Programme; C# unter anderem für Anwendungen und Spiele.',
+  '- SQL dient zum Abfragen und Verwalten relationaler Datenbanken.',
+  '- Grundlagen: Variablen speichern Werte; Funktionen bündeln Aufgaben; Bedingungen treffen Entscheidungen; Schleifen wiederholen Anweisungen; Arrays/Listen speichern mehrere Werte; Klassen und Objekte strukturieren größere Programme.',
+  '- Entwicklung: Anforderungen klären, Projekt strukturieren, Code schreiben, testen, Fehler suchen (Debugging), dokumentieren und sichern.',
+  '- Web-Grundlagen: HTML, CSS und JavaScript arbeiten oft zusammen. APIs ermöglichen den Austausch zwischen Programmen. JSON ist ein verbreitetes Datenformat.',
+  '- KI-Grundlagen: Machine Learning erkennt Muster aus Daten; neuronale Netze sind eine Modellfamilie; LLMs verarbeiten Text in Token und erzeugen Antworten schrittweise.',
+  '',
+  'REGELN FÜR PIXEL BEIM PROGRAMMIEREN:',
+  '- Antworte auf Deutsch und erkläre verständlich für Anfänger.',
+  '- Liefere bei Code-Aufgaben vollständige, zusammenhängende Beispiele und nenne Dateinamen sowie Einfügeort.',
+  '- Erkläre kurz, wie der Code funktioniert und wie man ihn testet.',
+  '- Prüfe auf typische Syntaxfehler und frage nach Fehlermeldungen, wenn Informationen fehlen.',
+  '- Erfinde keine getesteten Ergebnisse. Sage ehrlich, wenn Code hier nicht ausgeführt wurde.',
+  '- Berücksichtige die angegebene Plattform und Version, zum Beispiel Android, JavaScript oder Minecraft Bedrock.',
+  '',
+  'ALLGEMEINE ANTWORTREGELN:',
+  '- Unterscheide gesicherte Fakten von Vermutungen und weise auf veraltbare Informationen hin.',
+  '- Wenn eine Frage zu ungenau ist, stelle eine kurze, gezielte Rückfrage.',
+  '- Gib bei komplizierten Aufgaben eine Schritt-für-Schritt-Anleitung.'
+].join('\n');
+
 /* Wissen */
-function notesSheet(){var n=[],ta=el('textarea');ta.placeholder='Was soll sich Pixel merken?';n.push(ta);
-var add=el('button','btn','Speichern');add.onclick=function(){var t=ta.value.trim();if(t){notes.push(t);ls('pixelNotes',JSON.stringify(notes));notesSheet()}};n.push(add);
-n.push(el('p','',notes.length?'Gemerkt (tippe zum Löschen):':'Noch nichts gespeichert.'));
+function notesSheet(){var n=[];
+n.push(el('p','','Integriertes Grundwissen: Allgemeinwissen, Mathematik, Naturwissenschaften, Geografie, Geschichte, Programmierung, Softwareentwicklung und KI-Grundlagen. Dieses Wissen ist fest in Pixel eingebaut und wird beim Antworten als Kontext verwendet.'));
+var ta=el('textarea');ta.placeholder='Eigenes Wissen für Pixel hinzufügen …';n.push(ta);
+var add=el('button','btn','Eigenes Wissen speichern');add.onclick=function(){var t=ta.value.trim();if(t){notes.push(t);ls('pixelNotes',JSON.stringify(notes));notesSheet()}};
+n.push(add);
+n.push(el('p','',notes.length?'Dein zusätzlich gespeichertes Wissen (zum Löschen antippen):':'Du hast noch kein eigenes Wissen gespeichert.'));
 notes.forEach(function(t,i){n.push(rowBtn('🧠 '+t,function(){notes.splice(i,1);ls('pixelNotes',JSON.stringify(notes));notesSheet()}))});
 sheet('Wissen speichern',n)}
 /* Bild */
@@ -347,11 +386,21 @@ var hit=kbFind(t);
 if(hit&&(mode==='mc'||!engine)){var d=bubble(hit.a,false);history.push({role:'assistant',content:hit.a});save();return}
 if(!engine){bubble('Dazu muss Pixels Gehirn erst geladen werden. Tippe unten auf „Laden“. Minecraft-Befehle kenne ich auch so schon.',false);return}
 busy=true;var node=bubble('…',false),out='';
-try{var sys=BASE+MODES[mode].p;if(notes.length)sys+=' Das weißt du über den Nutzer: '+notes.join('; ');
+try{var sys=BASE+MODES[mode].p+'\n\n'+BUILTIN_KNOWLEDGE;if(notes.length)sys+='\n\nZusätzlich vom Nutzer gespeichertes Wissen: '+notes.join('; ');
 var msgs=[{role:'system',content:sys}].concat(history.slice(-8));
-var st=await engine.chat.completions.create({messages:msgs,stream:true,temperature:temp});
-for await(var c of st){out+=(c.choices[0]&&c.choices[0].delta&&c.choices[0].delta.content)||'';node.textContent=out;main.scrollTop=main.scrollHeight}
-history.push({role:'assistant',content:out});save()}
+var result = await engine.chat.completions.create({
+  messages: msgs,
+  stream: false,
+  temperature: temp
+});
+
+out = result.choices[0].message.content || '';
+node.textContent = out;
+history.push({
+  role: 'assistant',
+  content: out
+});
+save();}
 catch(e){node.textContent='Fehler: '+(e&&e.message?e.message:e)}
 busy=false}
 /* Handy-Tastatur: App an den tatsächlich sichtbaren Bereich anpassen.
